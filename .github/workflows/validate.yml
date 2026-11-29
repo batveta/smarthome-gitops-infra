@@ -1,0 +1,28 @@
+# Проверка pull request до слияния: те же правила, что и в рабочем репозитории.
+name: validate
+
+on:
+  pull_request:
+    paths: [prod/**]
+  push:
+    branches: [main]
+    paths: [prod/**]
+
+permissions:
+  contents: read
+
+jobs:
+  conftest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Правила из рабочего репозитория
+        uses: actions/checkout@v7
+        with:
+          repository: ${{ github.repository_owner }}/smarthome-gitops
+          path: app-repo
+          sparse-checkout: policy
+
+      - name: Проверка манифестов политиками
+        run: docker run --rm -v "$PWD:/project" -w /project openpolicyagent/conftest:v0.71.1 test -p app-repo/policy/manifests prod/
